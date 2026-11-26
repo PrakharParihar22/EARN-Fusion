@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Large datasets and archives
+*.csv
+*.json
+*.jsonl
+*.json.xz
+*.parquet
+*.xlsx
+*.zip
+*.7z
+
+# Model files
+*.pt
+*.pth
+*.pkl
+*.joblib
+*.h5
+*.keras
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+# Virtual environments
+research_env/
+venv/
+.venv/
