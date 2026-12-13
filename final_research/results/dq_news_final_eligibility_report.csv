@@ -1,0 +1,4 @@
+split,total_events,missing_all_30d,eligible_all_30d,eligible_relevant_30d,eligible_direct_30d,eligible_direct_7d
+test,267,192,75,47,31,13
+train,1578,1484,94,47,30,14
+validation,186,81,105,63,56,37

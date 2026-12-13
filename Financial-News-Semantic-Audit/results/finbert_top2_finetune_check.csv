@@ -1,0 +1,2 @@
+model,best_val_auc,test_accuracy,test_balanced_accuracy,test_f1,test_roc_auc,test_mcc
+FinBERT_Top2Layers_FineTuned,0.46786272147096886,0.5072674418604651,0.4958134578301025,0.6501547987616099,0.4778916742785615,-0.013588181595046591

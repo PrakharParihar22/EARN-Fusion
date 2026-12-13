@@ -1,0 +1,2 @@
+clean_price_rows_news47,clean_price_symbols,date_min,date_max,duplicate_symbol_date,nonpositive_close_rows,missing_volume_rows,zero_volume_rows,extreme_daily_return_gt50pct,legacy_step04_extreme_flags,legacy_step05_price_anomalies,legacy_step05_split_events,npz_market_seq_total,npz_market_seq_valid,npz_market_seq_nonfinite_valid
+232819,47,1998-01-02,2021-06-11,0,0,0,40,18,248,250,37,2031,2031,0

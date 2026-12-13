@@ -1,0 +1,2 @@
+model,stock,seed,lookback,accuracy,precision,recall,f1,roc_auc,mcc
+LSTM_market_only,AAPL,42,20,0.5054466230936819,0.5054466230936819,1.0,0.6714905933429812,0.4759608081421844,0.0

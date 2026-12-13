@@ -1,0 +1,316 @@
+% Official IEEE Conference (IEEEtran) proceedings template
+% EARN-Fusion: Expectation-Aware Financial Reasoning with Counterfactual Consistency for Stock Prediction
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{microtype}
+\graphicspath{{./}{../figures/}}
+\emergencystretch=1.5em
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\pagestyle{plain}
+
+\title{EARN-Fusion: Expectation-Aware Financial Reasoning with Counterfactual Consistency for Stock Prediction}
+
+\author{\IEEEauthorblockN{Prakhar Parihar}
+\IEEEauthorblockA{\textit{Vellore Institute of Technology}\\
+Bhopal, India\\
+prakhar.23mip10077@vitbhopal.ac.in}}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{plain}
+
+% =========================================================
+% 1. ABSTRACT
+% =========================================================
+\begin{abstract}
+Many financial forecasting systems combine historical price series with pretrained language models on market news. In practice, however, it is often unclear how much real, point-in-time signal comes from the text or public earnings tables once hidden data leaks are removed. We introduce \textbf{EARN-Fusion} (\textit{Expectation-Aware Reasoning Network Fusion}), a three-branch architecture evaluated across two audited benchmarks: (1) a deduplicated daily news corpus adapted from Chen et al.'s 12-stock dataset (\textit{Track 1}: 4,686 rows across 12 U.S.\ equities, 2021--2022), and (2) an SEC EDGAR Form 8-K Item 2.02 earnings-announcement dataset (\textit{Track 2}: 1,773 1-to-1 aligned events across 42 active firms from 46 CIK-mapped candidates with 227 pre-filing paraphrase/entity counterfactual pairs, later scaled to 14,372 1-to-1 events across 364 firms). We test Track~1 with a 5-fold expanding rolling split (\texttt{2021--2022}) and Track~2 with a single chronological train/validation/test split ($<2019$ / $2019$ / $\ge 2020$) separated into pre- and post-announcement modes across five random seeds (42--46). Three main findings emerge. First, once duplicate headlines, shifted drift targets, non-2.02 filings, and test-tuned confidence thresholds are fixed, predicting stock direction stays close to a coin flip (52.7\%--56.8\% accuracy and 0.496--0.558 ROC-AUC on immediate direction, $p \ge 0.11$; 48.4\%--52.7\% for four reproduced baselines vs.\ 43.4\%--47.8\% in related published classifiers). Second, only 21.98\% of 5,823 matched news rows directly concern the target firm, and Kaggle actual EPS matches SEC GAAP Diluted EPS within \$0.02 on just 34.55\% ($415/1{,}201$) of paired filings without reliable consensus timestamps. We therefore replace unverified estimates with trailing point-in-time XBRL proxies ($\text{EPS}_{q-4}$, $\text{SUE}_{4q}$, period-matched margin) rather than unavailable proprietary IBES consensus. Third, adding counterfactual KL/L2 consistency regularization ($\lambda_{\text{CF}} = 0.50$) to our gated three-branch network cuts paraphrase drift by 10.8$\times$ on immediate direction (0.0360 to 0.0033) and 29.2$\times$ on 5-day post-earnings drift (0.0908 to 0.0031), while halving calibration ECE on PEAD (0.1588 to 0.0580). As a trade-off, this invariance also blunts sensitivity to entity swaps. On earnings move size (\texttt{Immediate\_BigMover\_Volatility}, $|r|>2.66\%$ train median), three-branch concatenation (\texttt{6\_FinBERT\_LSTM\_EARN\_Concat}) reaches 0.7055 test ROC-AUC (0.7133 ensemble, $p < 0.001$ vs.\ random 0.50). Full gated \texttt{EARN-Fusion} (\texttt{8\_Full\_No\_CF}) reaches 0.6865 mean / 0.6961 ensemble AUC with the lowest calibration error (ECE = 0.0451; 82.98\% top-15\% selective accuracy), though paired AUC differences over \texttt{Market\_LSTM} (0.6876) and \texttt{FinBERT+LSTM} (0.6733) are not statistically significant ($p \ge 0.55$). Across 364 firms, frozen validation thresholds raise BigMover accuracy from 64.52\%--66.38\% at full coverage to 77.19\%--80.26\%.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Multimodal Financial Forecasting, Expectation-Aware Reasoning Network, Point-in-Time Auditing, SEC EDGAR XBRL, Counterfactual Consistency
+\end{IEEEkeywords}
+
+% =========================================================
+% 2. INTRODUCTION & 3. RESEARCH MOTIVATION
+% =========================================================
+\section{Introduction and Research Motivation}
+Financial NLP studies commonly pair pretrained encoders such as FinBERT~\cite{araci2019finbert,yang2020finbert} with recurrent, graph-based, or variational sequence models~\cite{chen2024deep,xu2018stocknet,sawhney2020mansf,hu2018listening} to forecast stock movements. Although published papers often report strong gains over price-only baselines, testing those pipelines around earnings announcements reveals how easily subtle timestamp errors, inconsistent accounting numbers, ticker ambiguity, or improper test-time thresholding can distort results~\cite{ball1968empirical,bernard1989post}.
+
+We built \textbf{EARN-Fusion} to understand why standard two-branch (\textit{FinBERT + LSTM}) models struggle when evaluated strictly in point-in-time settings, and whether adding a dedicated \textbf{Expectation-Aware Reasoning Network (EARN)} improves accuracy, probability calibration, and wording stability. While auditing the data pipeline, we caught four practical errors that artificially inflate performance: (i) overlapping daily headlines across chronological splits (85 duplicate rows across 4,771 Track 1 observations); (ii) target-window misalignment, where a market sequence built for $t_{+1}\!\to\!t_{+2}$ post-announcement drift accidentally exposed the event-day return during immediate-reaction testing ($0.9789$ leaked AUC vs.\ $0.5576$ causal AUC); (iii) mixing SEC Form 10-Q/10-K filings and neighboring-day Kaggle duplicates into Form 8-K Item 2.02 earnings events; and (iv) choosing selective-prediction cutoffs on test probabilities instead of freezing validation thresholds. Fixing these issues first gives us a clean and honest experimental baseline.
+
+% =========================================================
+% 4. RELATED WORK & 5. RESEARCH GAP
+% =========================================================
+\section{Related Work and Research Gap}
+Early accounting and financial-text studies by Ball and Brown~\cite{ball1968empirical}, Bernard and Thomas~\cite{bernard1989post}, and Loughran and McDonald~\cite{loughran2011liability} showed that stock prices jump on unexpected earnings surprises, continue drifting over subsequent days (PEAD), and suffer domain-specific vocabulary mismatch in corporate filings. Within FinNLP, Ding et al.~\cite{ding2015deep} introduced event embeddings for daily news, Xu and Cohen~\cite{xu2018stocknet} proposed StockNet's variational autoencoder with attention over tweets and prices, Hu et al.~\cite{hu2018listening} developed Hybrid Attention Networks (HAN), Sawhney et al.~\cite{sawhney2020mansf} combined bilinear text-market interactions with company graphs (MAN-SF), and Chen et al.~\cite{chen2024deep} fused FinBERT representations with LSTM sequences. Closest to our focus on earnings days and counterfactual text, Noseda et al.~\cite{noseda2026predicting} combine pre-announcement FinBERT sentiment, firm fundamentals, and 30-day prices using LSTM and Transformer models, while CAMEF~\cite{zhang2025camef} pairs intraday price series with macroeconomic releases using causal learning and LLM-generated counterfactuals. Large finance-specific models such as BloombergGPT~\cite{wu2023bloomberggpt} scale parameter counts but still rely on clean downstream data. Behavioral NLP work—including CheckList~\cite{ribeiro2020checklist}, contrast sets~\cite{gardner2020contrast}, counterfactual CAD~\cite{kaushik2020learning}, and paraphrase consistency~\cite{elazar2021measuring}—further shows that accuracy alone can hide severe sensitivity to small wording changes.
+
+\textbf{Research Gap.} To our knowledge, prior FinNLP studies have rarely brought together in one benchmark: (1) pre- vs.\ post-announcement timestamp separation using SEC Form 8-K Item 2.02 \texttt{acceptanceDateTime} logs and 1-to-1 event deduplication, (2) replacing unverified public consensus fields with strict point-in-time (PIT) XBRL seasonal proxies ($\text{filed\_date} < \text{cutoff}$), (3) an explicit expectation-surprise branch (\texttt{EARN}) joined by modality gating, and (4) paraphrase consistency checks evaluated alongside probability calibration (ECE/Brier) and frozen selective thresholds.
+
+% =========================================================
+% 6. RESEARCH CONTRIBUTIONS
+% =========================================================
+\section{Research Contributions}
+Rather than claiming \textit{FinBERT + LSTM} concatenation as novel, our work focuses on data verification, explicit expectation modeling through \texttt{EARN}, wording robustness, and transparent reporting:
+\begin{enumerate}[leftmargin=*,topsep=3pt,itemsep=2pt]
+    \item \textbf{Multi-Track Provenance \& Leakage Audit:} We deduplicate overlapping daily headlines ($4{,}771 \to 4{,}686$ rows), check target alignment, restrict SEC earnings events to 1-to-1 Form 8-K/8-K/A Item 2.02 filings ($14{,}372$ clean events across 364 firms after dropping 34 duplicate matches), move confidence thresholds strictly to validation data, and fix a $t_{+1}$ drift alignment leak prior to final testing.
+    \item \textbf{Honest Expectation Taxonomy \& PIT Pipeline:} We show that Kaggle \texttt{actual\_eps} matches SEC GAAP Diluted EPS within \$0.02 on only 34.55\% of paired filings, quarantine unverified consensus fields, and construct point-in-time XBRL expectation proxies ($\text{EPS}_{q-4}$, $\text{SUE}_{4q}$, matched-period margin) separated across pre-announcement and purged PEAD modes.
+    \item \textbf{Three-Branch EARN-Fusion Architecture with Counterfactual Consistency:} We combine Branch A (FinBERT text), Branch B (20-day Market LSTM), and Branch C (\texttt{EARN} surprise reasoning) through softmax modality gating and a symmetric KL + logit-$L_2$ regularizer trained over 227 Track 2 pre-filing paraphrase/entity pairs.
+    \item \textbf{Nine-Way Multi-Seed Evaluation \& Calibration Analysis:} Across five random seeds ($42\text{--}46$) and four targets, we confirm that directional AUC remains near random efficiency ($\sim 0.50\text{--}0.56$), while three-branch concatenation reaches \textbf{0.7055} ROC-AUC ($p < 0.001$ vs.\ 0.50) on \texttt{Immediate\_\allowbreak{}BigMover\_\allowbreak{}Volatility} and gated \texttt{EARN-Fusion} improves calibration (\texttt{0.0451} ECE) and paraphrase stability by up to 29.2$\times$.
+\end{enumerate}
+
+% =========================================================
+% 7. DATASET DESCRIPTION & 8. DATA PREPROCESSING
+% =========================================================
+\section{Datasets and Data Preprocessing Audits}
+Table~\ref{tab:datasets} lists both audited data tracks used in this study. Track~1 builds on Chen et al.'s 12-stock daily news-and-price dataset~\cite{chen2024deep} (\texttt{AAPL, AMT, ATVI, BIO, JNJ, NDAQ, NFLX, NVDA, PLD, SBUX, SCHW, TSLA}; 2021--2022), which drops from $4{,}771$ raw rows to $4{,}686$ non-overlapping rows after split deduplication. Track~2 pairs public Kaggle daily prices and earnings calendars (\texttt{stock\_prices\_latest.csv}, \texttt{earnings\_latest.csv})~\cite{austinkaggle} and historical U.S.\ financial news articles (2017--2020)~\cite{kagglenews} with official SEC EDGAR filings and XBRL \texttt{companyfacts.zip}~\cite{secedgar}.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified dataset composition across Track 1 (derived from Chen et al.~\cite{chen2024deep}) and Track 2 (Kaggle~\cite{austinkaggle,kagglenews} + SEC EDGAR~\cite{secedgar}).}
+\label{tab:datasets}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Dataset Track / Corpus & Total Obs & Companies & Train / Val / Test \\
+\midrule
+Track 1 Daily News (clean) & 4,686 & 12 & 3,322 / 676 / 688 \\
+Track 2 News46 Pilot (raw audited) & 2,031 & 47 (46 CIK) & 1,578 / 186 / 267 \\
+Track 2 EARN-Fusion (1-to-1 Item 2.02) & 1,773 & 42 (46 CIK) & 1,383 / 159 / 231 \\
+Track 2 Scaled364 (1-to-1 Item 2.02) & 14,372 & 364 & 11,183 / 1,278 / 1,911 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{Data Quality Audits (Raw Archives).} Inspecting \texttt{earnings\_\allowbreak{}latest.csv} ($168{,}603$ rows, $5{,}569$ symbols, 2009--2021) uncovered $119$ malformed tickers, $32{,}387$ missing actual EPS entries, $57{,}256$ missing estimates, and $60{,}203$ missing release times—rising to $72.00\%$ ($16{,}191 / 22{,}488$) missing release times from 2020 onward. Checking \texttt{stock\_\allowbreak{}prices\_\allowbreak{}latest.csv} across News47 ($232{,}819$ rows, 1998--2021) confirmed zero duplicate \texttt{(symbol, date)} keys, zero non-positive closes, $37$ stock splits, and $|\text{ret}_{\text{imm}}| \le 0.35$. Auditing $4{,}253$ news articles from 2017--2020 ($5{,}823$ ticker matches across 47 firms) showed no exact date/title duplicates, yet only $1{,}280$ ($21.98\%$) were \texttt{DIRECT} company matches ($1{,}129$ indirect, $2{,}042$ unrelated, $1{,}372$ unclear); short tickers like \texttt{T} yielded just $14/773$ ($1.81\%$) \texttt{DIRECT} articles. As a result, $1{,}757$ of $2{,}031$ events have no 30-day pre-announcement news, leaving $274$ all-news and $117$ \texttt{DIRECT}-news events ($227$ pre-filing news-covered events holding $96$ event-level \texttt{DIRECT} flags across $95$ unique representative headlines after Item 2.02 1-to-1 filtering).
+
+% =========================================================
+% 9. POINT-IN-TIME DATA METHODOLOGY
+% =========================================================
+\section{Point-in-Time Methodology and Honest Expectation Taxonomy}
+Matching News47 tickers against SEC EDGAR~\cite{secedgar} bulk \texttt{submissions.zip} ($1.58$\,GB) and \texttt{companyfacts.zip} ($1.43$\,GB) maps $46/47$ firms to CIKs (\texttt{SQ} missing), recovers $1{,}799$ Form 8-K Item 2.02 events, confirms $99.46\%$ ($1{,}465/1{,}473$) pre/post market session agreement via UTC \texttt{acceptanceDateTime} converted to US/Eastern, and fills $313$ missing Kaggle release times ($173$ pre-market, $140$ post-market). However, SEC GAAP Diluted EPS matches Kaggle \texttt{actual\_eps} within \$0.02 on only \textbf{34.55\%} ($415/1{,}201$) paired filings ($3.83\%$ split restatements; $61.62\%$ non-GAAP gaps), and spot checks (\texttt{step13}) show third-party estimates often disagree (for example, TSLA on 2019-04-24: $-0.686$ in Kaggle vs.\ $-0.99$ in TheStreet/FactSet and $-1.15$ in TechCrunch/FactSet).
+
+Because paid historical IBES/FactSet snapshots are unavailable in public files, we quarantine Kaggle \texttt{eps\_est} and \texttt{actual\_eps} and label every feature by release timing:
+\begin{itemize}[leftmargin=*,topsep=2pt]
+    \item \textbf{Verified Point-in-Time (PIT):} Past earnings move volatility (\texttt{hist\_4q\_abs\_move}, \texttt{hist\_4q\_abs\_std}), XBRL staleness (\texttt{pit\_days\_since\_filing}), and pre-event price indicators.
+    \item \textbf{Derived from PIT Reported Financials ($\text{filed\_date} < \text{cutoff}$):} Trailing GAAP EPS (\texttt{pit\_eps\_last}), seasonal random-walk proxy ($\texttt{pit\_eps\_expected\_srw} = \text{EPS}_{q-4}$), YoY EPS change, standardized unexpected earnings ($\text{SUE}_{4q}$), YoY revenue growth, and \textit{matched-period} net margin ($\text{NI}.\text{period\_end} == \text{Rev}.\text{period\_end}$). Since XBRL \texttt{filed} dates lack exact timestamps, requiring $\text{filed\_date} < \text{filing\_date}$ prevents same-day XBRL leakage.
+    \item \textbf{Pre-Announcement vs.\ Post-Announcement Modes:} Pre-announcement models run at close $t_{\text{pre}}$ before Item 2.02 arrival, enforcing calendar-day $\text{filed\_date} < \text{filing\_date}$ on all SEC XBRL proxies (zero same-day facts) and masking actual event returns, new XBRL filings, and \texttt{is\_post\_session} ($a_{\text{rep}} = 0$). Post-announcement \texttt{PEAD\_5d\_Direction} runs at $t_{\text{post}}$ ($a_{\text{rep}} = 1$), allowing \texttt{imm\_return}, \texttt{imm\_abs\_return}, session flags, and $x_{\text{rep},3} = \text{post\_xbrl\_eps} - \text{EPS}_{q-4}$, with split boundaries PEAD-purged ($0$ overlapping windows). Because bulk \texttt{companyfacts.zip} \texttt{filed} dates lack hours, the preserved PEAD extraction (\texttt{filed\_date} $\le t_{\text{post}}$ across $396$ populated events) includes $303$ filings verified strictly $< 16{:}00$\,ET via \texttt{submissions.zip} \texttt{acceptanceDateTime} alongside $93$ same-day filings ($62$ train, $17$ validation, $14$ test) accepted $\ge 16{:}00$\,ET. We state those $93$ after-close rows clearly in Limitations and note that baselines \texttt{1}--\texttt{4} and \texttt{7} zero out $x_{\text{rep}}$ completely.
+\end{itemize}
+
+% =========================================================
+% 10. ARCHITECTURE & 11. MATHEMATICAL FORMULATION
+% =========================================================
+\section{Proposed EARN-Fusion Architecture and Mathematical Formulation}
+Figure~\ref{fig:arch} illustrates our three-branch \texttt{EARN-Fusion} architecture and Figure~\ref{fig:workflow} summarizes the end-to-end validation workflow.
+
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{fig_earn_fusion_architecture.png}
+    \caption{Three-branch \texttt{EARN-Fusion} neural architecture (FinBERT Branch A, Market LSTM Branch B, EARN Expectation-Aware Branch C, Modality-Gated Fusion, and Counterfactual Consistency Regularization) with exact tensor dimensions.}
+    \label{fig:arch}
+\end{figure*}
+
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{fig_research_workflow.png}
+    \caption{End-to-end point-in-time SEC EDGAR provenance, 1-to-1 Item 2.02 deduplication, split/PEAD auditing, 9-way training, and statistical verification pipeline.}
+    \label{fig:workflow}
+\end{figure*}
+
+For batch size $B$ and latent dimension $d=64$:
+\begin{itemize}[leftmargin=*,topsep=2pt]
+    \item \textbf{Branch A (Financial Text):} Frozen FinBERT CLS embedding $x_{\text{txt}} \in \mathbb{R}^{B\times 768}$ concatenated with 3-class sentiment and binary news-availability flag $x_{\text{meta}} \in \mathbb{R}^{B\times 4}$ passes through a 2-layer GELU + LayerNorm MLP ($772 \to 128 \to 64$) to produce $z_{\text{txt}} \in \mathbb{R}^{B\times 64}$.
+    \item \textbf{Branch B (Market Behaviour):} A strictly causal 20-day sequence ending at $t_{\text{pre}}$ (or $t_{\text{post}}$ for PEAD) $X_{\text{seq}} \in \mathbb{R}^{B\times 20\times 4}$ (daily return, excess return, high-low range, volume ratio) is encoded by a single-layer LSTM ($h=48$), concatenated with projected 12-d pre-event tabular features ($32$-d), and projected to $z_{\text{mkt}} \in \mathbb{R}^{B\times 64}$.
+    \item \textbf{Branch C (EARN — Expectation-Aware Reasoning Network):} Separates PIT expectation inputs $x_{\text{exp}} \in \mathbb{R}^{B\times 7}$ (6 XBRL proxies + consensus availability bit $a_{\text{cons}}=0$), reported reaction $x_{\text{rep}} \in \mathbb{R}^{B\times 3}$, availability mask $a_{\text{rep}} \in \{0,1\}^{B\times 1}$, and historical earnings/news context $x_{\text{ctx}} \in \mathbb{R}^{B\times 6}$:
+    \begin{align}
+        h_{\text{exp}} &= \phi_{\text{exp}}(x_{\text{exp}}) \in \mathbb{R}^{B\times 32}, \quad
+        h_{\text{rep}} = \phi_{\text{rep}}(x_{\text{rep}}) \odot a_{\text{rep}}, \\
+        \delta_{\text{surp}} &= (h_{\text{rep}} - h_{\text{exp}}) \odot a_{\text{rep}}, \\
+        z_{\text{surp}} &= a_{\text{rep}} \odot \phi_{\text{surp}}\big([\delta_{\text{surp}}, |\delta_{\text{surp}}|, h_{\text{rep}}]\big), \\
+        z_{\text{earn}} &= \text{LayerNorm}\big(\text{GELU}(W_e [h_{\text{exp}}, z_{\text{surp}}, \phi_{\text{hist}}(x_{\text{ctx}})] + b_e)\big).
+    \end{align}
+    \item \textbf{Modality-Gated Residual Fusion \& Counterfactual Loss:} Softmax weights $g = \text{Softmax}(W_g [z_{\text{txt}}, z_{\text{mkt}}, z_{\text{earn}}] + b_g) \in \Delta^2$ combine active branch latents with a pairwise interaction residual:
+    \begin{align}
+        z_{\text{fused}} &= \sum_{k \in \{A,B,C\}} g_k \odot z_k + 0.5\,\text{MLP}_{\text{inter}}\big([z_{\text{txt}}, z_{\text{mkt}}, z_{\text{earn}}]\big), \\
+        \hat{\ell} &= w^\top z_{\text{fused}} + b.
+    \end{align}
+    During training on covered events ($227$ total pre-filing pairs generated via \texttt{google/flan-t5-base}~\cite{chung2024scaling}; mean \texttt{all-MiniLM-L6-v2}~\cite{wang2020minilm} cosine similarity $0.922$), we minimize class-balanced BCE plus counterfactual consistency regularization ($\lambda_{\text{CF}} = 0.50$):
+    \begin{equation}
+        \mathcal{L} = \mathcal{L}_{\text{BCE}}(y, \hat{\ell}) + \lambda_{\text{CF}} \, \mathbb{E}_{\text{cov}}\Big[\tfrac{1}{2}\big(\text{KL}(p \| p^{\text{para}}) + \text{KL}(p^{\text{para}} \| p)\big) + 0.25 \|\hat{\ell} - \hat{\ell}^{\text{para}}\|_2^2\Big].
+    \end{equation}
+\end{itemize}
+
+\section{Experimental Methodology, Baselines, and Ablations}
+All Track 1 experiments (\texttt{01}--\texttt{45}, including counterfactual Experiments \texttt{32} and \texttt{33}) are preserved intact. For Track 2 \texttt{EARN-Fusion}, models train on $< \text{2019-01-01}$ ($n=1{,}383$), tune/early-stop on \texttt{2019} ($n=159$), and evaluate once on $\ge \text{2020-01-01}$ ($n=231$) across five seeds ($42\text{--}46$) with train-only standardization/imputation and AdamW ($\text{lr}=10^{-3}$, weight decay $10^{-3}$, patience $8$). Figure~\ref{fig:ablation} and Table~\ref{tab:nineway} summarize all 9 required comparisons.
+
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{fig_earn_ablation_comparison.png}
+    \caption{Five-seed test ROC-AUC across all 9 required model configurations and four prediction horizons (strictly causal Item 2.02 universe, $n_{\text{test}}=231$).}
+    \label{fig:ablation}
+\end{figure*}
+
+\begin{table*}[tp]
+\centering
+\caption{Nine-way comparative evaluation (5-seed test mean, $n=231$) across all 9 configurations for immediate direction, BigMover magnitude, and purged PEAD (with minimum bootstrap bound $p < 0.001$ across 2,000 resamples; the 4th horizon \texttt{Immediate\_Excess\_Direction} is reported in Section~\ref{sec:cf} and saved CSVs).}
+\label{tab:nineway}
+\resizebox{0.96\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Target Horizon & Model Configuration & Acc (\%) & F1 & ROC-AUC & MCC & Brier & ECE & $p$ vs.\ 0.5 \\
+\midrule
+\texttt{Immediate\_Direction} & \texttt{1\_Market\_Only\_Classical} & 55.41\% & 0.482 & \textbf{0.559} & 0.093 & \textbf{0.247} & \textbf{0.102} & 0.1195 \\
+ & \texttt{2\_FinBERT\_Only} & 42.16\% & \textbf{0.506} & 0.459 & -0.069 & 0.271 & 0.153 & 0.1845 \\
+ & \texttt{3\_Market\_LSTM} & \textbf{56.80\%} & 0.493 & 0.558 & \textbf{0.122} & 0.249 & 0.103 & 0.1100 \\
+ & \texttt{4\_FinBERT\_Plus\_LSTM} & 52.73\% & 0.392 & 0.496 & 0.010 & 0.274 & 0.163 & 0.8865 \\
+ & \texttt{5\_EARN\_Only} & 51.08\% & 0.455 & 0.498 & 0.019 & 0.261 & 0.128 & 0.8375 \\
+ & \texttt{6\_FinBERT\_LSTM\_EARN\_Concat} & 54.81\% & 0.363 & 0.492 & 0.026 & 0.288 & 0.184 & 0.7100 \\
+ & \texttt{7\_Full\_No\_Expectation} & 53.59\% & 0.377 & 0.484 & 0.013 & 0.272 & 0.143 & 0.5320 \\
+ & \texttt{8\_Full\_No\_CF\_Consistency} & 52.55\% & 0.387 & 0.505 & 0.003 & 0.268 & 0.132 & 0.8110 \\
+ & \texttt{9\_Full\_With\_CF\_Consistency} & 54.89\% & 0.433 & 0.538 & 0.072 & 0.255 & 0.107 & 0.4180 \\
+\midrule
+\texttt{Immediate\_BigMover\_Vol} & \texttt{1\_Market\_Only\_Classical} & \textbf{64.50\%} & \textbf{0.699} & 0.674 & \textbf{0.279} & 0.229 & 0.059 & $< 0.001$ \\
+ & \texttt{2\_FinBERT\_Only} & 48.92\% & 0.454 & 0.488 & -0.036 & 0.273 & 0.100 & 0.8795 \\
+ & \texttt{3\_Market\_LSTM} & 63.20\% & 0.691 & 0.688 & 0.252 & 0.227 & 0.073 & $< 0.001$ \\
+ & \texttt{4\_FinBERT\_Plus\_LSTM} & 61.13\% & 0.678 & 0.673 & 0.207 & 0.230 & 0.075 & $< 0.001$ \\
+ & \texttt{5\_EARN\_Only} & 60.78\% & 0.594 & 0.651 & 0.232 & 0.234 & 0.063 & $< 0.001$ \\
+ & \texttt{6\_FinBERT\_LSTM\_EARN\_Concat} & 63.55\% & 0.676 & \textbf{0.705} & 0.266 & \textbf{0.219} & 0.066 & $< 0.001$ \\
+ & \texttt{7\_Full\_No\_Expectation} & 63.29\% & 0.692 & 0.686 & 0.255 & 0.224 & 0.053 & $< 0.001$ \\
+ & \texttt{8\_Full\_No\_CF\_Consistency} & 62.94\% & 0.667 & 0.687 & 0.251 & 0.223 & \textbf{0.045} & $< 0.001$ \\
+ & \texttt{9\_Full\_With\_CF\_Consistency} & 62.16\% & 0.650 & 0.683 & 0.247 & 0.224 & 0.051 & $< 0.001$ \\
+\midrule
+\texttt{PEAD\_5d\_Direction} (Purged) & \texttt{1\_Market\_Only\_Classical} & 54.11\% & \textbf{0.500} & \textbf{0.556} & \textbf{0.077} & \textbf{0.246} & \textbf{0.056} & 0.1440 \\
+ & \texttt{2\_FinBERT\_Only} & 52.73\% & 0.357 & 0.495 & 0.020 & 0.289 & 0.152 & 0.7895 \\
+ & \texttt{3\_Market\_LSTM} & \textbf{55.32\%} & 0.408 & 0.543 & 0.072 & 0.249 & \textbf{0.056} & 0.1240 \\
+ & \texttt{4\_FinBERT\_Plus\_LSTM} & 52.38\% & 0.406 & 0.516 & 0.021 & 0.281 & 0.125 & 0.9500 \\
+ & \texttt{5\_EARN\_Only} & 52.47\% & 0.382 & 0.509 & 0.022 & 0.253 & 0.064 & 0.6775 \\
+ & \texttt{6\_FinBERT\_LSTM\_EARN\_Concat} & 54.20\% & 0.447 & 0.517 & 0.066 & 0.266 & 0.104 & 0.6955 \\
+ & \texttt{7\_Full\_No\_Expectation} & 53.16\% & 0.439 & 0.520 & 0.045 & 0.272 & 0.103 & 0.9885 \\
+ & \texttt{8\_Full\_No\_CF\_Consistency} & 50.48\% & 0.496 & 0.518 & 0.025 & 0.294 & 0.159 & 0.4405 \\
+ & \texttt{9\_Full\_With\_CF\_Consistency} & 52.29\% & 0.448 & 0.525 & 0.038 & 0.250 & 0.058 & 0.4140 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\textbf{Baseline \& Scaled Selective Benchmarks.} Table~\ref{tab:litcomp} situates \texttt{EARN-Fusion} against published literature metrics and our clean 5-seed reproductions. Reproducing Chen et al.~\cite{chen2024deep}, StockNet~\cite{xu2018stocknet}, MAN-SF~\cite{sawhney2020mansf}, and HAN~\cite{hu2018listening} over 5 seeds yields $48.43\%\text{--}52.47\%$ accuracy on Track 1 ($n=688$) and $48.84\%\text{--}52.73\%$ on Track 2 ($n=267$), whereas published PDF benchmarks report $44.08\%$ (3-class LSTM) / $43.42\%$ (Attention) in Noseda et al.~\cite{noseda2026predicting}, $47.8\%$ (3-class HAN-SPL) in Hu et al.~\cite{hu2018listening}, and $0.4742\text{--}0.4900$ average F1 ($\sim 45\%\text{--}55\%$ per-stock Recall) in Chen et al.~\cite{chen2024deep}. On the audited 1-to-1 Item 2.02 scaled dataset ($14{,}372$ events across $364$ firms) using strictly frozen validation quantiles (Table~\ref{tab:step30v2}), directional accuracy remains $51.49\%\text{--}52.38\%$, whereas \texttt{Immediate\_\allowbreak{}BigMover\_\allowbreak{}Volatility} climbs cleanly from $66.38\%$ ($0.728$ AUC) at $100\%$ coverage to \textbf{80.26\%} ($0.768$ AUC, $0.606$ MCC) on News46 at $32.76\%$ realized coverage and \textbf{77.19\%} ($0.740$ AUC) across All364 at $14.91\%$ realized coverage. Similarly, full gated \texttt{8\_\allowbreak{}Full\_\allowbreak{}No\_\allowbreak{}CF\_\allowbreak{}Consistency} ($0.6865$ mean / $0.6961$ ensemble AUC, lowest ECE $0.0451$) reaches \textbf{82.98\%} selective accuracy ($0.830$ AUC, $n=47$, $20.35\%$ realized coverage vs.\ $77.78\%$ / $0.694$ AUC for \texttt{FinBERT+LSTM}), while 3-branch \texttt{6\_\allowbreak{}FinBERT\_\allowbreak{}LSTM\_\allowbreak{}EARN\_\allowbreak{}Concat} reaches $0.7055$ mean ($0.7133$ ensemble) AUC ($p < 0.001$ vs.\ $0.50$ chance via event-level bootstrap; paired differences against \texttt{Market\_LSTM} and \texttt{FinBERT+LSTM} are not significant, $p \ge 0.55$).
+
+\begin{table*}[tp]
+\centering
+\caption{Comparison of \texttt{EARN-Fusion} against pre-existing FinNLP baselines (published PDF metrics and clean 5-seed local reproductions). Note: CAMEF~\cite{zhang2025camef} addresses 5-min continuous macro-index regression (MSE/MAE; $-62.55\%$ MSE vs.\ iTransformer) without classification accuracy and leaves corporate news to future work.}
+\label{tab:litcomp}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.5cm}@{}}
+\toprule
+Model / Paper & Task & Primary Metric in Source PDF & Local T1 / T2 (5-Seed Acc) & Key Audited Limitations / Gaps \\
+\midrule
+Noseda et al. (2026)~\cite{noseda2026predicting} & 3-class EA Dir (152 test) & \textbf{44.08\%} Acc / 0.325 F1 (LSTM);\newline \textbf{43.42\%} / 0.390 (Att) & --- & 10-mo FactSet window; $\tau=3\%$ ($\sim 67\%$ neutral); no 8-K PIT/ECE/CF \\
+HAN (Hu et al., 2018)~\cite{hu2018listening} & 3-class News Trend & \textbf{47.8\%} Acc (HAN-SPL, 0.478) & 48.43\% / 52.21\% & Text-only; no XBRL expectation branch, SEC PIT audit, ECE, or CF \\
+Chen et al. (2024)~\cite{chen2024deep} & Binary Daily Trend (12 stocks) & \textbf{0.4900 / 0.4742} avg F1\newline ($\sim 45\%\text{--}55\%$ Recall) & 52.47\% / 48.84\% & 85 duplicate headlines in raw split; no EARN branch, SEC audit, or CF \\
+StockNet (Xu \& Cohen, 2018)~\cite{xu2018stocknet} & Binary Tweet + Price Dir & 58.23\% Acc (tweets) & 51.02\% / 51.76\% & Tweet feed noise; no SEC 8-K PIT/XBRL audit, calibration, or CF \\
+MAN-SF (Sawhney et al., 2020)~\cite{sawhney2020mansf} & Binary Tweet + Graph Dir & $\sim$60.5\%--60.8\% Acc\newline (0.195 MCC, tweets) & 51.57\% / 52.73\% & Tweet graph corpus; no SEC 8-K PIT/XBRL audit, calibration, or CF \\
+\textbf{EARN-Fusion (Ours)} & \textbf{Dir + BigMover + PEAD} & --- & \textbf{54.89\%} Dir (T2+CF);\newline \textbf{63.55\%} full / \textbf{80.26\%--82.98\%} sel BigMover & No paid IBES ($a_{\text{cons}}=0$); gated BigMover $p \ge 0.55$; 93 post-close PEAD \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[tp]
+\centering
+\caption{Audited Step 30 V2 validation-calibrated results (1-to-1 Item 2.02, 364 firms, $14{,}372$ events).}
+\label{tab:step30v2}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Regime (BigMover Vol) & Req / Actual Cov & Val Thresh & Acc (\%) & AUC \\
+\midrule
+\texttt{TrainScaled400\_EvalNews46} & 100\% / 100.0\% & $-\infty$ & 66.38\% & 0.728 \\
+\texttt{TrainScaled400\_EvalNews46} & 25\% / 32.8\% & 0.1717 & \textbf{80.26\%} & 0.768 \\
+\texttt{TrainScaled400\_EvalAll400} & 100\% / 100.0\% & $-\infty$ & 64.52\% & 0.682 \\
+\texttt{TrainScaled400\_EvalAll400} & 15\% / 14.9\% & 0.2550 & \textbf{77.19\%} & 0.740 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Counterfactual Consistency, Statistical Analysis, and Discussion}
+\label{sec:cf}
+Figure~\ref{fig:cf} and Table~\ref{tab:cf} compare probability stability across Track 2 covered test events ($n=73$, before filing). On Track 1 ($n=78$ paired controls), unregularized FinBERT~\cite{araci2019finbert} and DistilBERT~\cite{sanh2019distilbert} changed predictions just as much on meaning-preserving paraphrases as on company-name swaps ($p=0.603$ FinBERT; $p=0.017$ at cosine caliper $\le 0.02$). Across our Track 2 \texttt{EARN-Fusion} models, adding $\mathcal{L}_{\text{CF}}$ ($\lambda_{\text{CF}}=0.50$) strongly cuts paraphrase probability drift ($|\Delta p|: 0.0360 \to 0.0033$ on \texttt{Immediate\_\allowbreak{}Direction}; $0.0908 \to 0.0031$ on \texttt{PEAD\_\allowbreak{}5d\_\allowbreak{}Direction}) and reduces decision flips ($5.48\% \to 3.84\%$ and $13.70\% \to 3.84\%$), while also lowering out-of-sample calibration ECE ($0.1588 \to 0.0580$ on PEAD). In event-level bootstrap tests on \texttt{Immediate\_\allowbreak{}Excess\_\allowbreak{}Direction}, \texttt{9\_\allowbreak{}Full\_\allowbreak{}With\_\allowbreak{}CF\_\allowbreak{}Consistency} beats its zeroed-expectation counterpart \texttt{7\_\allowbreak{}Full\_\allowbreak{}No\_\allowbreak{}Expectation} by $\Delta\text{AUC} = +0.0813$ ($95\%$ CI $[0.0054, 0.1544]$, unadjusted $p=0.035$ across 20 paired tests), though overall directional accuracy stays close to market efficiency. One important side effect also shows up clearly: enforcing paraphrase consistency alone suppresses sensitivity to single-token company swaps ($|\Delta p| = 0.0020$) and flattens strong positive-vs.-negative sentiment probes ($|\Delta p|: 0.1409 \to 0.0159$ on Immediate Dir; $0.0456 \to 0.0100$ on PEAD 5d), showing that contrastive entity and polarity terms are needed alongside paraphrase consistency. Finally, expanding post-filing text coverage from $12.8\%$ news to $98.87\%$ using SEC EDGAR Exhibit~99.1 ($1{,}753/1{,}773$ Item~2.02 press releases) cuts full-model PEAD ECE in half ($0.1588 \to 0.0759$), while purged \texttt{PEAD\_5d\_Direction} AUC remains near chance ($0.4815\text{--}0.5163$, $p \ge 0.62$). This confirms that missing analyst consensus estimates, rather than sparse filing text, are what hold back directional prediction.
+
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{fig_calibration_and_cf_consistency.png}
+    \caption{Counterfactual probability sensitivity across perturbations (left) and BigMover reliability calibration curves (right).}
+    \label{fig:cf}
+\end{figure*}
+
+\begin{table*}[tp]
+\centering
+\caption{Track 2 counterfactual sensitivity ($n=73$ covered test events, 5-seed average).}
+\label{tab:cf}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Target / Model & Para $|\Delta p|$ & Para Flip & Ent $|\Delta p|$ & Shuf Flip \\
+\midrule
+Imm Dir: \texttt{FinBERT+LSTM} & 0.0639 & 9.59\% & 0.0578 & 38.63\% \\
+Imm Dir: \texttt{Full (No CF)} & 0.0360 & 5.48\% & 0.0364 & 25.21\% \\
+Imm Dir: \texttt{Full (+CF)} & \textbf{0.0033} & \textbf{3.84\%} & 0.0020 & 31.23\% \\
+\midrule
+PEAD 5d: \texttt{Full (No CF)} & 0.0908 & 13.70\% & 0.0591 & 39.73\% \\
+PEAD 5d: \texttt{Full (+CF)} & \textbf{0.0031} & \textbf{3.84\%} & 0.0017 & 42.19\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Limitations and Conclusion}
+\textbf{Limitations.} Five constraints apply to this study. First, public datasets lack timestamped analyst consensus histories (IBES/FactSet), limiting our \texttt{EARN} expectation vectors to trailing SEC XBRL proxies. Second, bulk SEC XBRL \texttt{filed} dates only have calendar-day precision: pre-announcement runs enforce $\text{filed\_date} < \text{filing\_date}$ cleanly, whereas our preserved \texttt{PEAD\_5d\_Direction} runs (\texttt{filed\_date} $\le \text{react\_close\_date}$) included $93$ same-day $10\text{-Q}/10\text{-K}$ filings ($62$ train, $17$ val, $14$ test) accepted at or after $16{:}00$\,ET whose removal would require retraining the \texttt{EARN}-enabled PEAD models. Third, pre-announcement news coverage is thin ($227$ covered events and $96$ event-level \texttt{DIRECT} flags across $1{,}773$ Item 2.02 filings). Fourth, all runs use cached CPU transformer embeddings rather than end-to-end 12-layer fine-tuning across 14k events. Fifth, paraphrase stability does not guarantee causal reasoning.
+
+\textbf{Conclusion \& Prior Work Disclosure.} Auditing split timing, SEC Item 2.02 records, and calibration removes inflated scores and points to a clear empirical split: stock return direction stays near market efficiency ($\sim 52\%\text{--}57\%$), whereas three-branch concatenation reaches 0.7055 AUC ($p < 0.001$ vs.\ chance; paired $p \ge 0.55$ vs.\ market/text baselines) on BigMover volatility. Gated \texttt{EARN-Fusion} reaches 0.6865--0.6961 AUC with lowest calibration error (ECE 0.0451) and up to 80.26\%--82.98\% selective accuracy, while counterfactual regularization reduces paraphrase drift by 10.8$\times$--29.2$\times$. \textit{Prior Work Disclosure:} An earlier standalone study on the Track~1 daily-news semantic-fragility audit (Experiments \texttt{01}--\texttt{45} on the Chen et al.~\cite{chen2024deep} dataset) served as our prior companion investigation; this paper keeps those verified diagnostics and unifies them with our new SEC EDGAR Item~2.02 \texttt{EARN-Fusion} benchmark, 364-firm scaling, Exhibit~99.1 check, and statistical audit.
+
+% =========================================================
+% 20. REFERENCES
+% =========================================================
+\FloatBarrier
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0.5pt}
+\setlength{\parskip}{0pt}
+\bibitem{araci2019finbert} D.~Araci, ``FinBERT: Financial sentiment analysis with pre-trained language models,'' arXiv:1908.10063, 2019.
+\bibitem{austinkaggle} T.~Austin, ``US historical stock prices with earnings data,'' Kaggle Dataset (\texttt{tsaustin}), 2021.
+\bibitem{ball1968empirical} R.~Ball and P.~Brown, ``An empirical evaluation of accounting income numbers,'' \textit{Journal of Accounting Research}, vol.~6, no.~2, pp.~159--178, 1968.
+\bibitem{bernard1989post} V.~L.~Bernard and J.~K.~Thomas, ``Post-earnings-announcement drift: Delayed price response or risk premium?'' \textit{Journal of Accounting Research}, vol.~27, pp.~1--36, 1989.
+\bibitem{chen2024deep} P.~Chen, Z.~Boukouvalas, and R.~Corizzo, ``A deep fusion model for stock market prediction with news headlines and time series data,'' \textit{Neural Computing and Applications}, pp.~1--43, 2024.
+\bibitem{chung2024scaling} H.~W.~Chung, L.~Hou, S.~Longpre, et al., ``Scaling instruction-finetuned language models,'' \textit{Journal of Machine Learning Research}, vol.~25, no.~70, pp.~1--53, 2024.
+\bibitem{ding2015deep} X.~Ding, Y.~Zhang, T.~Liu, and J.~Duan, ``Deep learning for event-driven stock prediction,'' in \textit{Proc.\ IJCAI}, 2015, pp.~2327--2333.
+\bibitem{elazar2021measuring} Y.~Elazar, N.~Kassner, S.~Ravfogel, A.~Ravichander, E.~Hovy, H.~Sch{\"u}tze, and Y.~Goldberg, ``Measuring and improving consistency in pretrained language models,'' \textit{TACL}, vol.~9, pp.~1012--1031, 2021.
+\bibitem{gardner2020contrast} M.~Gardner, Y.~Artzi, V.~Basmova, et al., ``Evaluating models' local decision boundaries via contrast sets,'' in \textit{Findings of EMNLP}, 2020, pp.~1307--1323.
+\bibitem{hu2018listening} Z.~Hu, W.~Liu, J.~Bian, X.~Liu, and T.-Y.~Liu, ``Listening to chaotic whispers: A deep learning framework for news-oriented stock trend prediction,'' in \textit{Proc.\ WSDM}, 2018, pp.~261--269.
+\bibitem{kagglenews} Kaggle Historical Financial News Archive, ``US financial news articles (2017--2020 compressed JSON corpus),'' Kaggle, 2020.
+\bibitem{kaushik2020learning} D.~Kaushik, E.~Hovy, and Z.~C.~Lipton, ``Learning the difference that makes a difference with counterfactually-augmented data,'' in \textit{Proc.\ ICLR}, 2020.
+\bibitem{loughran2011liability} T.~Loughran and B.~McDonald, ``When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks,'' \textit{The Journal of Finance}, vol.~66, no.~1, pp.~35--65, 2011.
+\bibitem{noseda2026predicting} M.~Noseda, N.~Soldati, and M.~Paina, ``Predicting stock price direction on earnings announcement days using multi-modal deep learning,'' arXiv:2605.25894, May 2026.
+\bibitem{ribeiro2020checklist} M.~T.~Ribeiro, T.~Wu, C.~Guestrin, and S.~Singh, ``Beyond accuracy: Behavioral testing of NLP models with CheckList,'' in \textit{Proc.\ ACL}, 2020, pp.~4902--4912.
+\bibitem{sanh2019distilbert} V.~Sanh, L.~Debut, J.~Chaumond, and T.~Wolf, ``DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter,'' arXiv:1910.01108, 2019.
+\bibitem{sawhney2020mansf} R.~Sawhney, S.~Agarwal, A.~Wadhwa, and R.~Shah, ``Deep attentive learning for stock movement prediction from social media text and company correlations,'' in \textit{Proc.\ EMNLP}, 2020, pp.~8415--8426.
+\bibitem{secedgar} U.S.\ Securities and Exchange Commission, ``EDGAR bulk submissions, XBRL company facts (\texttt{submissions.zip}, \texttt{companyfacts.zip}), and Form 8-K Exhibit 99.1 archives,'' \url{https://www.sec.gov/edgar}, 2026.
+\bibitem{wang2020minilm} W.~Wang, F.~Wei, L.~Dong, H.~Bao, N.~Yang, and M.~Zhou, ``MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained transformers,'' arXiv:2002.10957, 2020.
+\bibitem{wu2023bloomberggpt} S.~Wu, O.~Irsoy, S.~Lu, et al., ``BloombergGPT: A large language model for finance,'' arXiv:2303.17564, 2023.
+\bibitem{xu2018stocknet} Y.~Xu and S.~B.~Cohen, ``Stock movement prediction from tweets and historical prices,'' in \textit{Proc.\ ACL}, 2018, pp.~1970--1979.
+\bibitem{yang2020finbert} Y.~Yang, M.~C.~S.~Uy, and A.~Huang, ``FinBERT: A pretrained language model for financial communications,'' arXiv:2006.08097, 2020.
+\bibitem{zhang2025camef} Y.~Zhang, W.~Yang, J.~Wang, Q.~Ma, and J.~Xiong, ``CAMEF: Causal-augmented multi-modality event-driven financial forecasting by integrating time series patterns and salient macroeconomic announcements,'' in \textit{Proc.\ ACM SIGKDD (KDD)} / arXiv:2502.04592, 2025.
+\end{thebibliography}
+
+\end{document}

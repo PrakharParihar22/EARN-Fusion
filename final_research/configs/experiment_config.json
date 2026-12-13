@@ -1,0 +1,58 @@
+{
+  "project_name": "EARN-Fusion: Expectation-Aware Financial Reasoning with Counterfactual Consistency for Stock Prediction",
+  "splits": {
+    "train_end_exclusive": "2019-01-01",
+    "validation_start": "2019-01-01",
+    "validation_end_exclusive": "2020-01-01",
+    "test_start": "2020-01-01"
+  },
+  "seeds": [42, 43, 44, 45, 46],
+  "training": {
+    "batch_size": 64,
+    "epochs": 45,
+    "patience": 8,
+    "learning_rate": 0.001,
+    "weight_decay": 0.001,
+    "dropout": 0.30,
+    "d_model": 64,
+    "cf_lambda": 0.50,
+    "bootstrap_draws": 2000,
+    "bootstrap_seed": 42
+  },
+  "targets": [
+    "Immediate_Direction",
+    "Immediate_Excess_Direction",
+    "Immediate_BigMover_Volatility",
+    "PEAD_5d_Direction"
+  ],
+  "prediction_modes": {
+    "Immediate_Direction": "pre_announcement",
+    "Immediate_Excess_Direction": "pre_announcement",
+    "Immediate_BigMover_Volatility": "pre_announcement",
+    "PEAD_5d_Direction": "post_announcement"
+  },
+  "expectation_variable_classification": {
+    "verified_point_in_time": [
+      "pit_eps_last",
+      "pit_eps_expected_srw",
+      "pit_eps_yoy_diff",
+      "pit_eps_sue_4q",
+      "pit_rev_yoy_growth",
+      "pit_net_margin",
+      "pit_days_since_filing",
+      "hist_4q_abs_move",
+      "sec_release_session_post",
+      "imm_return_post_mode_only",
+      "imm_abs_return_post_mode_only"
+    ],
+    "historical_not_pit_verified": [
+      "kaggle_eps_est",
+      "kaggle_actual_eps"
+    ],
+    "unavailable_proprietary": [
+      "institutional_ibes_factset_consensus_timeseries",
+      "management_guidance_numeric",
+      "intraday_estimate_revisions"
+    ]
+  }
+}

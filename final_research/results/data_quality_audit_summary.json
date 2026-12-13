@@ -1,0 +1,53 @@
+{
+  "earnings": {
+    "raw_rows": 168603,
+    "unique_symbols": 5569,
+    "date_min": "2009-04-16",
+    "date_max": "2021-06-14",
+    "duplicate_symbol_date_rows": 0,
+    "invalid_symbol_rows": 119,
+    "missing_event_date_rows": 0,
+    "missing_actual_eps_rows": 32387,
+    "missing_expected_eps_rows": 57256,
+    "missing_release_time_rows": 60203,
+    "post2019_rows": 22488,
+    "post2019_missing_release_time_rows": 16191,
+    "news47_audited_rows": 2031,
+    "sec_8k_202_matched_news46": 1799,
+    "sec_timing_safe_news46": 1792,
+    "paired_nonnull_gaap_vs_kaggle_n": 1201,
+    "consensus_sensitivity_pilot_cases": 4
+  },
+  "market": {
+    "clean_price_rows_news47": 232819,
+    "clean_price_symbols": 47,
+    "date_min": "1998-01-02",
+    "date_max": "2021-06-11",
+    "duplicate_symbol_date": 0,
+    "nonpositive_close_rows": 0,
+    "missing_volume_rows": 0,
+    "zero_volume_rows": 40,
+    "extreme_daily_return_gt50pct": 18,
+    "legacy_step04_extreme_flags": 248,
+    "legacy_step05_price_anomalies": 250,
+    "legacy_step05_split_events": 37,
+    "npz_market_seq_total": 2031,
+    "npz_market_seq_valid": 2031,
+    "npz_market_seq_nonfinite_valid": 0
+  },
+  "news": {
+    "raw_articles_2017_2020": 4253,
+    "classified_ticker_matches": 5823,
+    "matched_companies": 47,
+    "duplicate_sym_date_title_matches": 0,
+    "missing_publish_date": 0,
+    "direct_count": 1280,
+    "direct_pct": 21.98,
+    "events_total_news47": 2031,
+    "events_missing_any_30d_news": 1757,
+    "events_with_direct_30d": 117,
+    "events_with_direct_7d": 64,
+    "legacy_step19_events": 1322
+  },
+  "expectation_variables_classified": 15
+}

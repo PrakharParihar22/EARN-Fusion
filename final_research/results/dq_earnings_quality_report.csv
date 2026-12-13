@@ -1,0 +1,2 @@
+raw_rows,unique_symbols,date_min,date_max,duplicate_symbol_date_rows,invalid_symbol_rows,missing_event_date_rows,missing_actual_eps_rows,missing_expected_eps_rows,missing_release_time_rows,post2019_rows,post2019_missing_release_time_rows,news47_audited_rows,sec_8k_202_matched_news46,sec_timing_safe_news46,paired_nonnull_gaap_vs_kaggle_n,consensus_sensitivity_pilot_cases
+168603,5569,2009-04-16,2021-06-14,0,119,0,32387,57256,60203,22488,16191,2031,1799,1792,1201,4

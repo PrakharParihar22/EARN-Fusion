@@ -1,0 +1,15 @@
+date,headline,actual,sentiment_prob_up,embedding_prob_up
+2022-06-27,The Best True Wireless Earbuds of 2022,0,0.47409526334261837,0.5870226830599533
+2022-06-29,The Value-Growth War: Who’s Ahead Right Now and What’s at Stake,0,0.7036812998949216,0.7276295671005515
+2022-07-01,"Trimming and Downgrading One Stock, While Downgrading Another",1,0.4534000696827678,0.6085633383103232
+2022-07-08,"The Dow Fell 46 Points, But These 3 Stocks Eked Out Gains",0,0.503014128990589,0.9090268924486605
+2022-07-27,Is a Surprise Coming for Apple (AAPL) This Earnings Season?,1,0.4536611801845812,0.38497068211065566
+2022-07-29,"Apple TV+ content earns 250 award wins, Q3 revenue growth slows to $19.6 billion",0,0.4951431950179231,0.8821993134083203
+2022-08-02,"Apple Services Growth Engine Stalling, Creating Challenge For Stock",1,0.4662219584580337,0.8497831178684985
+2022-08-15,2 Top Tech Stocks to Buy for the Long Haul,0,0.5860756821129798,0.6999254785884023
+2022-08-16,"Got $1,000? 5 Buffett Stocks to Buy and Hold Forever",1,0.48014041432175397,0.3213854585538359
+2022-08-18,"Update your devices: Apple discloses serious security vulnerabilities for iPhones, iPads and Macs",0,0.650446646848343,0.8289695596227975
+2022-08-26,Why Dividend Growth Stocks Should Be Part of Your Retirement Plan,0,0.48119239099176503,0.5150267240656403
+2022-08-31,86% of Warren Buffett's Portfolio Is Invested in These 10 Stocks,1,0.44740184458348753,0.32619785260717904
+2022-09-02,Dow Jones Futures: What To Do As Market Sell-Off Continues; Apple Leads 5 Stocks To WatchT,0,0.5498920829417213,0.6903475240579745
+2022-09-09,Weekly Roundup,1,0.4925097307168337,0.6397764335939212

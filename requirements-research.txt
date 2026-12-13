@@ -1,0 +1,8 @@
+# Full ML, deep fusion, and transformer NLP dependencies for running research pipelines
+-r requirements.txt
+scipy>=1.13.0
+joblib>=1.4.0
+scikit-learn>=1.5.0
+torch>=2.6.0
+transformers>=4.40.0
+sentence-transformers>=3.0.0

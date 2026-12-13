@@ -1,9 +1,12 @@
 # Python
 __pycache__/
 *.py[cod]
+
+# Virtual environments
 .venv/
 venv/
 env/
+research_env/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -24,6 +27,47 @@ env/
 *.xlsx
 *.zip
 *.7z
+*.npz
+
+# Keep lightweight verification & summary result tables trackable (for app.py & show_supervisor_results.py)
+!EARN_FinData_Starter/step01_verification/*.csv
+!EARN_FinData_Starter/outputs/step25/earn_news_counterfactual_controls.csv
+!EARN_FinData_Starter/outputs/step25/multiseed_deep_fusion_results.csv
+!EARN_FinData_Starter/outputs/step25/rolling_cv_bootstrap_results.csv
+!EARN_FinData_Starter/outputs/step26/sec_release_time_comparison.csv
+!EARN_FinData_Starter/outputs/step26/sec_verification_summary.csv
+!EARN_FinData_Starter/outputs/step27/sec_gaap_divergence_summary.csv
+!EARN_FinData_Starter/outputs/step27/sec_verified_benchmark_results.csv
+!EARN_FinData_Starter/outputs/step28/earn_published_architectures_comparison.csv
+!EARN_FinData_Starter/outputs/step29/improved_signals_horizons_results.csv
+!EARN_FinData_Starter/outputs/step30/scaled_and_selective_accuracy.csv
+!EARN_FinData_Starter/outputs/step30/scaled_and_selective_accuracy_CLEAN_1TO1.csv
+!Financial-News-Semantic-Audit/results/*.csv
+!Financial-News-Semantic-Audit/semantic_audit/multibackbone_counterfactual_robustness.csv
+!Financial-News-Semantic-Audit/semantic_audit/distance_matched_semantic_results.csv
+!final_research/configs/*.json
+!final_research/results/data_quality_audit_summary.json
+!final_research/results/dq_*.csv
+!final_research/results/earn_fusion_bigmover_test_predictions.csv
+!final_research/results/earn_fusion_counterfactual_consistency.csv
+!final_research/results/earn_fusion_gate_weights.csv
+!final_research/results/earn_fusion_paired_tests.csv
+!final_research/results/earn_fusion_per_seed_results.csv
+!final_research/results/earn_fusion_selective_curves.csv
+!final_research/results/earn_fusion_summary_comparison.csv
+!final_research/results/expectation_variable_classification.csv
+!final_research/results/track2_counterfactual_pairs.csv
+!final_research/results_pit_pead/earn_fusion_bigmover_test_predictions.csv
+!final_research/results_pit_pead/earn_fusion_counterfactual_consistency.csv
+!final_research/results_pit_pead/earn_fusion_gate_weights.csv
+!final_research/results_pit_pead/earn_fusion_paired_tests.csv
+!final_research/results_pit_pead/earn_fusion_per_seed_results.csv
+!final_research/results_pit_pead/earn_fusion_selective_curves.csv
+!final_research/results_pit_pead/earn_fusion_summary_comparison.csv
+!final_research/results_pit_pead/sec_ex991_pead_*.csv
+!final_research/results_pit_pead/track2_counterfactual_pairs.csv
+!final_research/tables/*.csv
+!final_research/tables_pit_pead/*.csv
 
 # Model files
 *.pt
@@ -33,6 +77,17 @@ env/
 *.h5
 *.keras
 
+# LaTeX build artifacts & compiled PDFs (kept externally per repo policy)
+*.pdf
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+
 # Logs and temporary files
 *.log
 *.tmp
@@ -40,7 +95,3 @@ env/
 # OS files
 .DS_Store
 Thumbs.db
-# Virtual environments
-research_env/
-venv/
-.venv/

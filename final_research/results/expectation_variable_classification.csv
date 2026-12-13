@@ -1,0 +1,16 @@
+variable,classification,pit_status,pre_announcement_allowed,post_announcement_allowed,source
+pit_eps_last,Derived from reported financial information,Verified point-in-time (filed_date < cutoff_date),True,True,SEC EDGAR companyfacts.zip (US-GAAP)
+pit_eps_expected_srw,Derived from reported financial information,Verified point-in-time (EPS_{q-4} proxy; NOT analyst consensus),True,True,SEC EDGAR companyfacts.zip
+pit_eps_yoy_diff,Derived from reported financial information,Verified point-in-time (filed_date < cutoff_date),True,True,SEC EDGAR companyfacts.zip
+pit_eps_sue_4q,Derived from reported financial information,Verified point-in-time (rolling >=8q history strictly prior),True,True,SEC EDGAR companyfacts.zip
+pit_rev_yoy_growth,Derived from reported financial information,Verified point-in-time (filed_date < cutoff_date),True,True,SEC EDGAR companyfacts.zip
+pit_net_margin,Derived from reported financial information,Verified point-in-time (strictly matched period_end & filed_date < cutoff_date),True,True,SEC EDGAR companyfacts.zip
+pit_days_since_filing,Verified point-in-time,Verified calendar staleness relative to SEC filed_date,True,True,SEC EDGAR companyfacts.zip
+sec_release_session,Verified point-in-time,Verified Form 8-K Item 2.02 UTC acceptanceDateTime -> US/Eastern,False,True,SEC EDGAR submissions.zip
+hist_4q_abs_move,Verified point-in-time,Verified strictly prior quarter realized announcement volatility,True,True,stock_prices_latest.csv + SEC 8-K dates
+imm_return / imm_abs_return,Verified point-in-time (post-event only),"Realized immediate reaction; masked (0) pre-announcement, observed post-announcement",False,True,stock_prices_latest.csv
+post_xbrl_surprise,Derived from reported financial information,Observed ONLY if XBRL 10-Q/K filed_date <= post-reaction close date (rare intraday/same-day),False,True,SEC EDGAR companyfacts.zip
+kaggle_eps_est,Historical but not point-in-time verified,Quarantined: lacks consensus date stamp & GAAP/Non-GAAP indicator,False,False,Kaggle earnings_latest.csv (quarantined)
+kaggle_actual_eps,Historical but not point-in-time verified,"Quarantined: matches SEC GAAP within $0.02 on only 34.55% (415/1,201) paired rows",False,False,Kaggle earnings_latest.csv (quarantined)
+analyst_consensus_pit_snapshot,Unavailable,Requires proprietary IBES/FactSet/Zacks historical snapshot feed,False,False,External vendor blocker
+management_guidance_and_revisions,Unavailable,"Not available in local Kaggle, Reuters, or SEC bulk JSON archives",False,False,External vendor blocker
